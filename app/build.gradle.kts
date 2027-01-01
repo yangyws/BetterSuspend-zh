@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,23 +10,25 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "io.github.acrylicus.bettersuspend"
+        applicationId = "io.github.acrylicus.bettersuspend.zh"
         minSdk = 33
         // Android 13 is what the Thor runs; targeting it keeps foreground-service rules simple.
         targetSdk = 33
         versionCode = 13
-        versionName = "1.0.8"
+        versionName = "1.0.8-zh"
     }
-    // Release signing comes from the environment (BS_KEYSTORE, BS_KEYSTORE_PASSWORD, BS_KEY_ALIAS,
-    // BS_KEY_PASSWORD). Without them assembleRelease builds an unsigned APK.
-    val keystore = System.getenv("BS_KEYSTORE")
-    if (keystore != null) {
+    val keyPropsFile = rootProject.file("key.properties")
+    val keyProps = Properties().apply {
+        if (keyPropsFile.exists()) keyPropsFile.inputStream().use { load(it) }
+    }
+    val keystore = System.getenv("BS_KEYSTORE") ?: keyProps.getProperty("storeFile")
+    if (!keystore.isNullOrBlank()) {
         signingConfigs {
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("BS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BS_KEY_ALIAS")
-                keyPassword = System.getenv("BS_KEY_PASSWORD")
+                storePassword = System.getenv("BS_KEYSTORE_PASSWORD") ?: keyProps.getProperty("storePassword")
+                keyAlias = System.getenv("BS_KEY_ALIAS") ?: keyProps.getProperty("keyAlias")
+                keyPassword = System.getenv("BS_KEY_PASSWORD") ?: keyProps.getProperty("keyPassword")
             }
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
